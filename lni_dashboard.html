@@ -142,7 +142,7 @@ tr.tr:hover{background:var(--bg2)}
 
 <div class="r2">
   <div class="card"><div class="ct">Created vs resolved <span class="ctsub">counts in bars</span></div><div style="position:relative;height:260px"><canvas id="crvC"></canvas></div><div class="leg" id="crvL"></div></div>
-  <div class="card"><div class="ct">Resolution SLA by month</div><div id="slaM" style="padding-top:2px"></div></div>
+  <div class="card"><div class="ct">SLA by month <span class="ctsub">closed + open breached</span></div><div id="slaM" style="padding-top:2px"></div></div>
 </div>
 <div class="r3">
   <div class="card"><div class="ct">SLA by priority</div><div style="position:relative;height:140px"><canvas id="priC"></canvas></div><div class="leg" id="priL"></div></div>
@@ -378,6 +378,19 @@ function doLoad(file){
 }
 
 function initDash(){
+  // Open issues (not Closed/Delivered/Query Answered/Not a Bug/Duplicate) already past SLA hours
+  // count as Not Met in all SLA numbers. Issues still inside SLA stay out of the % until resolved.
+  var _closedSts=new Set(['Closed','Delivered','Query Answered','Not a Bug','Duplicate']);
+  DATA.forEach(function(r){
+    if(!r.rd&&r.cd&&!_closedSts.has(r.st)){
+      if(r.elapsedHrs===undefined)r.elapsedHrs=bizHrsElapsed(r.cd,r.ct);
+      r.pendingBreached=(r.sh>0&&r.elapsedHrs>r.sh);
+      if(r.pendingBreached)r.ss='Not Met';
+    }else{
+      if(r.elapsedHrs===undefined)r.elapsedHrs=-1;
+      r.pendingBreached=false;
+    }
+  });
   activeMon='all';dFrom='';dTo='';sCol=-1;sDir=1;page=1;
   var dates=DATA.map(function(r){return r.cd;}).filter(Boolean).sort();
   document.getElementById('df').value=dates[0]||'';
@@ -482,7 +495,7 @@ function renderMetrics(){
     '<div class="met"><div class="mlbl">Created (PT)</div><div class="mval" style="color:#7F42C8">'+f.length+'</div><div class="msub">in view</div></div>'+
     '<div class="met"><div class="mlbl">Resolved</div><div class="mval" style="color:#3B6D11">'+res+'</div><div class="msub">delivered</div></div>'+
     '<div class="met"><div class="mlbl">SLA met</div><div class="mval" style="color:'+(pct>=90?'#3B6D11':pct>=75?'#854F0B':'#A32D2D')+'">'+pct+'%</div><div class="msub">'+met+' of '+(met+nm)+'</div></div>'+
-    '<div class="met"><div class="mlbl">SLA breached</div><div class="mval" style="color:'+(nm===0?'#3B6D11':'#A32D2D')+'">'+nm+'</div><div class="msub">not met</div></div>'+
+    '<div class="met"><div class="mlbl">SLA breached</div><div class="mval" style="color:'+(nm===0?'#3B6D11':'#A32D2D')+'">'+nm+'</div><div class="msub">not met (incl. open)</div></div>'+
     '<div class="met"><div class="mlbl">Open / active</div><div class="mval" style="color:#854F0B">'+open+'</div><div class="msub">pending</div></div>';
   var pg={High:{m:0,n:0,h:24},Medium:{m:0,n:0,h:72},Low:{m:0,n:0,h:270}};
   f.forEach(function(r){if(pg[r.pri]){if(r.ss==='Met')pg[r.pri].m++;else if(r.ss==='Not Met')pg[r.pri].n++;}});
