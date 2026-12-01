@@ -499,22 +499,23 @@ function renderMetrics(){
   const f=getFilt(true,false);
   const met=f.filter(r=>r.ss==='Met').length,nm=f.filter(r=>r.ss==='Not Met').length;
   const pct=met+nm>0?Math.round(met/(met+nm)*100):0;
+  const noRes=f.length-met-nm;
   const openRows=f.filter(r=>r.st!=='Closed');
   const openCust=openRows.filter(r=>String(r.st).trim().toLowerCase()==='waiting on customer').length;
   const openAgrc=openRows.length-openCust;
   document.getElementById('metrics').innerHTML=`
     <div class="met"><div class="mlbl">Created (PT)</div><div class="mval" style="color:#185FA5">${f.length}</div><div class="msub">in view</div></div>
     <div class="met"><div class="mlbl">Resolved (PT)</div><div class="mval" style="color:#3B6D11">${f.filter(r=>r.rd).length}</div><div class="msub">tickets closed</div></div>
-    <div class="met"><div class="mlbl">SLA met</div><div class="mval" style="color:${pct>=90?'#3B6D11':pct>=75?'#854F0B':'#A32D2D'}">${pct}%</div><div class="msub">${met} of ${met+nm} tickets</div></div>
+    <div class="met"><div class="mlbl">SLA met</div><div class="mval" style="color:${pct>=90?'#3B6D11':pct>=75?'#854F0B':'#A32D2D'}">${pct}%</div><div class="msub">${met} of ${met+nm}${noRes>0?' · '+noRes+' open, in SLA':''}</div></div>
     <div class="met"><div class="mlbl">SLA breached</div><div class="mval" style="color:${nm===0?'#3B6D11':'#A32D2D'}">${nm}</div><div class="msub">not met (incl. open)</div></div>
     <div class="met"><div class="mlbl">Open (AGRC)</div><div class="mval" style="color:#854F0B">${openAgrc}</div><div class="msub">with our team</div></div>
     <div class="met"><div class="mlbl">Open (Customer)</div><div class="mval" style="color:#534AB7">${openCust}</div><div class="msub">waiting on customer</div></div>`;
-  const pg={High:{m:0,n:0,h:24},Medium:{m:0,n:0,h:72},Low:{m:0,n:0,h:270}};
-  f.forEach(r=>{if(pg[r.pri]){if(r.ss==='Met')pg[r.pri].m++;else if(r.ss==='Not Met')pg[r.pri].n++;}});
+  const pg={High:{m:0,n:0,h:24,tot:0},Medium:{m:0,n:0,h:72,tot:0},Low:{m:0,n:0,h:270,tot:0}};
+  f.forEach(r=>{if(pg[r.pri]){pg[r.pri].tot++;if(r.ss==='Met')pg[r.pri].m++;else if(r.ss==='Not Met')pg[r.pri].n++;}});
   document.getElementById('pills').innerHTML=Object.entries(pg).map(([p,v])=>{
-    const t=v.m+v.n,p2=t?Math.round(v.m/t*100):0;
+    const t=v.m+v.n,p2=t?Math.round(v.m/t*100):0,w=v.tot-t;
     const[bg,tx]=(p==='High'?'#FCEBEB|#A32D2D':p==='Medium'?'#FAEEDA|#854F0B':'#E6F1FB|#185FA5').split('|');
-    return `<div class="pill" style="background:${bg}"><span style="color:${tx}">${p}</span><span style="color:${tx};opacity:.8">SLA ${v.h}h</span><span style="color:${tx}">${p2}% met · ${v.m}/${t}</span></div>`;
+    return `<div class="pill" style="background:${bg}"><span style="color:${tx}">${p}</span><span style="color:${tx};opacity:.8">${v.tot} tickets · SLA ${v.h}h</span><span style="color:${tx}">${p2}% met · ${v.m}/${t}</span>${w>0?`<span style="color:${tx};opacity:.8">+${w} open, in SLA</span>`:''}</div>`;
   }).join('');
 }
 
