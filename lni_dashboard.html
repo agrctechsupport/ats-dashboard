@@ -391,6 +391,9 @@ function initDash(){
       r.pendingBreached=false;
     }
   });
+  // Category names: Latency + Performance + Issue shown as "Issue"; Change-DC shown as "Data Corrections"
+  var _catMap={'latency':'Issue','performance':'Issue','issue':'Issue','change-dc':'Data Corrections'};
+  DATA.forEach(function(r){var k=String(r.cat||'').trim().toLowerCase();if(_catMap[k])r.cat=_catMap[k];});
   activeMon='all';dFrom='';dTo='';sCol=-1;sDir=1;page=1;
   var dates=DATA.map(function(r){return r.cd;}).filter(Boolean).sort();
   document.getElementById('df').value=dates[0]||'';
