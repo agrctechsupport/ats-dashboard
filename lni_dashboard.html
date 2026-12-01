@@ -491,19 +491,20 @@ function renderMetrics(){
   var closedSts=new Set(['Closed','Delivered','Query Answered','Not a Bug','Duplicate']);
   f.forEach(function(r){if(r.ss==='Met')met++;else if(r.ss==='Not Met')nm++;if(r.rd)res++;if(!closedSts.has(r.st)){open++;if(String(r.st).trim().toLowerCase()==='waiting for lni')openCust++;}});
   var pct=met+nm>0?Math.round(met/(met+nm)*100):0;
+  var noRes=f.length-met-nm;
   document.getElementById('metrics').innerHTML=
     '<div class="met"><div class="mlbl">Created (PT)</div><div class="mval" style="color:#7F42C8">'+f.length+'</div><div class="msub">in view</div></div>'+
     '<div class="met"><div class="mlbl">Resolved</div><div class="mval" style="color:#3B6D11">'+res+'</div><div class="msub">delivered</div></div>'+
-    '<div class="met"><div class="mlbl">SLA met</div><div class="mval" style="color:'+(pct>=90?'#3B6D11':pct>=75?'#854F0B':'#A32D2D')+'">'+pct+'%</div><div class="msub">'+met+' of '+(met+nm)+'</div></div>'+
+    '<div class="met"><div class="mlbl">SLA met</div><div class="mval" style="color:'+(pct>=90?'#3B6D11':pct>=75?'#854F0B':'#A32D2D')+'">'+pct+'%</div><div class="msub">'+met+' of '+(met+nm)+(noRes>0?' · '+noRes+' no SLA result':'')+'</div></div>'+
     '<div class="met"><div class="mlbl">SLA breached</div><div class="mval" style="color:'+(nm===0?'#3B6D11':'#A32D2D')+'">'+nm+'</div><div class="msub">not met (incl. open)</div></div>'+
     '<div class="met"><div class="mlbl">Open (AGRC)</div><div class="mval" style="color:#854F0B">'+(open-openCust)+'</div><div class="msub">with our team</div></div>'+
     '<div class="met"><div class="mlbl">Open (Customer)</div><div class="mval" style="color:#534AB7">'+openCust+'</div><div class="msub">waiting for LNI</div></div>';
-  var pg={High:{m:0,n:0,h:24},Medium:{m:0,n:0,h:72},Low:{m:0,n:0,h:270}};
-  f.forEach(function(r){if(pg[r.pri]){if(r.ss==='Met')pg[r.pri].m++;else if(r.ss==='Not Met')pg[r.pri].n++;}});
+  var pg={High:{m:0,n:0,h:24,tot:0},Medium:{m:0,n:0,h:72,tot:0},Low:{m:0,n:0,h:270,tot:0}};
+  f.forEach(function(r){if(pg[r.pri]){pg[r.pri].tot++;if(r.ss==='Met')pg[r.pri].m++;else if(r.ss==='Not Met')pg[r.pri].n++;}});
   var pc={High:'#FAEEDA|#854F0B',Medium:'#E6F1FB|#185FA5',Low:'#EAF3DE|#3B6D11'};
-  document.getElementById('pills').innerHTML=Object.keys(pg).filter(function(p){return pg[p].m+pg[p].n>0;}).map(function(p){
-    var v=pg[p],t=v.m+v.n,p2=t?Math.round(v.m/t*100):0,cols=pc[p].split('|');
-    return '<div class="pill" style="background:'+cols[0]+'"><span style="color:'+cols[1]+'">'+p+'</span><span style="color:'+cols[1]+';opacity:.8"> SLA '+v.h+'h</span><span style="color:'+cols[1]+'"> '+p2+'% met '+v.m+'/'+t+'</span></div>';
+  document.getElementById('pills').innerHTML=Object.keys(pg).filter(function(p){return pg[p].tot>0;}).map(function(p){
+    var v=pg[p],t=v.m+v.n,p2=t?Math.round(v.m/t*100):0,w=v.tot-t,cols=pc[p].split('|');
+    return '<div class="pill" style="background:'+cols[0]+'"><span style="color:'+cols[1]+'">'+p+'</span><span style="color:'+cols[1]+';opacity:.8"> '+v.tot+' issues · SLA '+v.h+'h</span><span style="color:'+cols[1]+'"> '+p2+'% met '+v.m+'/'+t+'</span>'+(w>0?'<span style="color:'+cols[1]+';opacity:.8"> +'+w+' no SLA result</span>':'')+'</div>';
   }).join('');
 }
 
