@@ -60,7 +60,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--t
 .ms-apply{background:#185FA5!important;color:#fff!important;border-color:#185FA5!important}
 .ms-badge{display:inline-flex;background:#185FA5;color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:10px;margin-left:4px;flex-shrink:0}
 /* metrics */
-.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:1rem}
+.metrics{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:1rem}
 .met{background:var(--bg3);border:0.5px solid var(--border);border-radius:var(--r);padding:12px 14px}
 .mlbl{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
 .mval{font-size:22px;font-weight:700}
@@ -499,12 +499,16 @@ function renderMetrics(){
   const f=getFilt(true,false);
   const met=f.filter(r=>r.ss==='Met').length,nm=f.filter(r=>r.ss==='Not Met').length;
   const pct=met+nm>0?Math.round(met/(met+nm)*100):0;
+  const openRows=f.filter(r=>r.st!=='Closed');
+  const openCust=openRows.filter(r=>String(r.st).trim().toLowerCase()==='waiting on customer').length;
+  const openAgrc=openRows.length-openCust;
   document.getElementById('metrics').innerHTML=`
     <div class="met"><div class="mlbl">Created (PT)</div><div class="mval" style="color:#185FA5">${f.length}</div><div class="msub">in view</div></div>
     <div class="met"><div class="mlbl">Resolved (PT)</div><div class="mval" style="color:#3B6D11">${f.filter(r=>r.rd).length}</div><div class="msub">tickets closed</div></div>
     <div class="met"><div class="mlbl">SLA met</div><div class="mval" style="color:${pct>=90?'#3B6D11':pct>=75?'#854F0B':'#A32D2D'}">${pct}%</div><div class="msub">${met} of ${met+nm} tickets</div></div>
     <div class="met"><div class="mlbl">SLA breached</div><div class="mval" style="color:${nm===0?'#3B6D11':'#A32D2D'}">${nm}</div><div class="msub">not met (incl. open)</div></div>
-    <div class="met"><div class="mlbl">Open / active</div><div class="mval" style="color:#854F0B">${f.filter(r=>r.st!=='Closed').length}</div><div class="msub">pending</div></div>`;
+    <div class="met"><div class="mlbl">Open (AGRC)</div><div class="mval" style="color:#854F0B">${openAgrc}</div><div class="msub">with our team</div></div>
+    <div class="met"><div class="mlbl">Open (Customer)</div><div class="mval" style="color:#534AB7">${openCust}</div><div class="msub">waiting on customer</div></div>`;
   const pg={High:{m:0,n:0,h:24},Medium:{m:0,n:0,h:72},Low:{m:0,n:0,h:270}};
   f.forEach(r=>{if(pg[r.pri]){if(r.ss==='Met')pg[r.pri].m++;else if(r.ss==='Not Met')pg[r.pri].n++;}});
   document.getElementById('pills').innerHTML=Object.entries(pg).map(([p,v])=>{
