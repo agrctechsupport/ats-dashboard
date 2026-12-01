@@ -492,12 +492,12 @@ function renderMetrics(){
   var f=getFilt(true,false);
   var met=0,nm=0,res=0,open=0,openCust=0;
   var closedSts=new Set(['Closed','Delivered','Query Answered','Not a Bug','Duplicate']);
-  f.forEach(function(r){if(r.ss==='Met')met++;else if(r.ss==='Not Met')nm++;if(r.rd)res++;if(!closedSts.has(r.st)){open++;if(String(r.st).trim().toLowerCase()==='waiting for lni')openCust++;}});
+  f.forEach(function(r){if(r.ss==='Met')met++;else if(r.ss==='Not Met')nm++;if(closedSts.has(r.st))res++;if(!closedSts.has(r.st)){open++;if(String(r.st).trim().toLowerCase()==='waiting for lni')openCust++;}});
   var pct=met+nm>0?Math.round(met/(met+nm)*100):0;
   var noRes=f.length-met-nm;
   document.getElementById('metrics').innerHTML=
     '<div class="met"><div class="mlbl">Created (PT)</div><div class="mval" style="color:#7F42C8">'+f.length+'</div><div class="msub">in view</div></div>'+
-    '<div class="met"><div class="mlbl">Resolved</div><div class="mval" style="color:#3B6D11">'+res+'</div><div class="msub">delivered</div></div>'+
+    '<div class="met"><div class="mlbl">Resolved</div><div class="mval" style="color:#3B6D11">'+res+'</div><div class="msub">closed / delivered</div></div>'+
     '<div class="met"><div class="mlbl">SLA met</div><div class="mval" style="color:'+(pct>=90?'#3B6D11':pct>=75?'#854F0B':'#A32D2D')+'">'+pct+'%</div><div class="msub">'+met+' of '+(met+nm)+(noRes>0?' · '+noRes+' no SLA result':'')+'</div></div>'+
     '<div class="met"><div class="mlbl">SLA breached</div><div class="mval" style="color:'+(nm===0?'#3B6D11':'#A32D2D')+'">'+nm+'</div><div class="msub">not met (incl. open)</div></div>'+
     '<div class="met"><div class="mlbl">Open (AGRC)</div><div class="mval" style="color:#854F0B">'+(open-openCust)+'</div><div class="msub">with our team</div></div>'+
@@ -541,7 +541,7 @@ function renderCharts(){
   var barThick=months.length>12?months.length>18?12:16:20;
 CH.crv=new Chart(document.getElementById('crvC'),{type:'bar',data:{labels:months.map(moLabel),datasets:[
     {label:'Created',data:months.map(function(m){return f.filter(function(r){return r.mo===m;}).length;}),backgroundColor:'#9B59D0',borderRadius:2,borderWidth:0,barThickness:barThick},
-    {label:'Resolved',data:months.map(function(m){return f.filter(function(r){return r.mo===m&&r.rd;}).length;}),backgroundColor:'#1D9E75',borderRadius:2,borderWidth:0,barThickness:barThick}
+    {label:'Resolved',data:months.map(function(m){return f.filter(function(r){return r.mo===m&&['Closed','Delivered','Query Answered','Not a Bug','Duplicate'].indexOf(r.st)>=0;}).length;}),backgroundColor:'#1D9E75',borderRadius:2,borderWidth:0,barThickness:barThick}
   ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},
     datalabels:{anchor:'center',align:'center',display:function(c){return c.dataset.data[c.dataIndex]>0;},color:'#fff',font:{size:9,weight:'bold'},formatter:function(v){return v>0?String(v):'';}}},
     scales:{x:{grid:{display:false},ticks:{font:{size:9},maxRotation:45,minRotation:30}},y:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{font:{size:9}},grace:'15%'}}}});
