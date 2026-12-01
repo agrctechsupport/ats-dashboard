@@ -54,7 +54,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--t
 .ms-footer button{font-size:10px;padding:3px 8px;border-radius:4px;border:0.5px solid var(--border2);background:var(--bg);color:var(--text2);cursor:pointer}
 .ms-apply{background:var(--acc)!important;color:#fff!important;border-color:var(--acc)!important}
 .ms-badge{display:inline-flex;background:var(--acc);color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:10px;margin-left:4px}
-.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:1rem}
+.metrics{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:1rem}
 .met{background:var(--bg3);border:0.5px solid var(--border);border-radius:var(--r);padding:12px 14px}
 .mlbl{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
 .mval{font-size:22px;font-weight:700}.msub{font-size:10px;color:var(--text3);margin-top:2px}
@@ -487,16 +487,17 @@ function renderAll(){renderActTags();renderMetrics();renderSlaMonth();renderChar
 
 function renderMetrics(){
   var f=getFilt(true,false);
-  var met=0,nm=0,res=0,open=0;
+  var met=0,nm=0,res=0,open=0,openCust=0;
   var closedSts=new Set(['Closed','Delivered','Query Answered','Not a Bug','Duplicate']);
-  f.forEach(function(r){if(r.ss==='Met')met++;else if(r.ss==='Not Met')nm++;if(r.rd)res++;if(!closedSts.has(r.st))open++;});
+  f.forEach(function(r){if(r.ss==='Met')met++;else if(r.ss==='Not Met')nm++;if(r.rd)res++;if(!closedSts.has(r.st)){open++;if(String(r.st).trim().toLowerCase()==='waiting for lni')openCust++;}});
   var pct=met+nm>0?Math.round(met/(met+nm)*100):0;
   document.getElementById('metrics').innerHTML=
     '<div class="met"><div class="mlbl">Created (PT)</div><div class="mval" style="color:#7F42C8">'+f.length+'</div><div class="msub">in view</div></div>'+
     '<div class="met"><div class="mlbl">Resolved</div><div class="mval" style="color:#3B6D11">'+res+'</div><div class="msub">delivered</div></div>'+
     '<div class="met"><div class="mlbl">SLA met</div><div class="mval" style="color:'+(pct>=90?'#3B6D11':pct>=75?'#854F0B':'#A32D2D')+'">'+pct+'%</div><div class="msub">'+met+' of '+(met+nm)+'</div></div>'+
     '<div class="met"><div class="mlbl">SLA breached</div><div class="mval" style="color:'+(nm===0?'#3B6D11':'#A32D2D')+'">'+nm+'</div><div class="msub">not met (incl. open)</div></div>'+
-    '<div class="met"><div class="mlbl">Open / active</div><div class="mval" style="color:#854F0B">'+open+'</div><div class="msub">pending</div></div>';
+    '<div class="met"><div class="mlbl">Open (AGRC)</div><div class="mval" style="color:#854F0B">'+(open-openCust)+'</div><div class="msub">with our team</div></div>'+
+    '<div class="met"><div class="mlbl">Open (Customer)</div><div class="mval" style="color:#534AB7">'+openCust+'</div><div class="msub">waiting for LNI</div></div>';
   var pg={High:{m:0,n:0,h:24},Medium:{m:0,n:0,h:72},Low:{m:0,n:0,h:270}};
   f.forEach(function(r){if(pg[r.pri]){if(r.ss==='Met')pg[r.pri].m++;else if(r.ss==='Not Met')pg[r.pri].n++;}});
   var pc={High:'#FAEEDA|#854F0B',Medium:'#E6F1FB|#185FA5',Low:'#EAF3DE|#3B6D11'};
