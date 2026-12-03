@@ -154,6 +154,7 @@ tr.tr:hover{background:var(--bg2)}
   <div class="card"><div class="ct">Avg biz hrs vs SLA threshold</div><div style="position:relative;height:110px"><canvas id="resC"></canvas></div><div class="leg" id="resL"></div></div>
 </div>
 
+<div class="card" style="margin-bottom:10px"><div class="ct">Monthly backlog roll-forward <span class="ctsub">Created by created month · Closed by resolved date (closed status) · all tickets</span></div><div style="overflow-x:auto"><table id="bklog" style="width:100%;border-collapse:collapse;font-size:12px"></table></div></div>
 <div class="tblhdr">
   <div style="font-size:13px;font-weight:600">Issue log <span id="tcnt" style="font-size:10px;color:var(--text3);font-weight:400"></span></div>
   <div class="tbl-filters">
@@ -486,7 +487,17 @@ function renderActTags(){
   });
 }
 
-function renderAll(){renderActTags();renderMetrics();renderSlaMonth();renderCharts();goPage(1);}
+function renderBacklog(){
+  const cs=['closed','delivered','query answered','not a bug','duplicate'],C={},K={};
+  DATA.forEach(r=>{if(!r.cd)return;const m=String(r.cd).slice(0,7);C[m]=(C[m]||0)+1;
+    if(cs.indexOf(String(r.st||'').trim().toLowerCase())>-1){const k=String(r.rd||r.cd).slice(0,7);K[k]=(K[k]||0)+1}});
+  const ms=[...new Set([...Object.keys(C),...Object.keys(K)])].sort(),MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  let o=0,h='<tr style="text-align:right;color:var(--text3)"><th style="text-align:left;padding:6px">Month</th><th>Opening Backlog</th><th>Created</th><th>Closed</th><th>Carried Forward</th></tr>';
+  ms.forEach(m=>{const c=C[m]||0,k=K[m]||0,cf=o+c-k;
+    h+='<tr style="text-align:right;border-top:1px solid var(--border,#ddd)"><td style="text-align:left;padding:6px">'+MN[+m.slice(5)-1]+"'"+m.slice(2,4)+'</td><td>'+o+'</td><td>'+c+'</td><td>'+k+'</td><td><b>'+cf+'</b></td></tr>';o=cf;});
+  const t=document.getElementById('bklog');if(t)t.innerHTML=h;
+}
+function renderAll(){renderBacklog();renderActTags();renderMetrics();renderSlaMonth();renderCharts();goPage(1);}
 
 function renderMetrics(){
   var f=getFilt(true,false);
